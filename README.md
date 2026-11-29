@@ -102,9 +102,22 @@ To point the app at a different site, edit `webos/config.js` and rebuild:
 ares-package webos -o tv-app
 ```
 
-### Android TV / Google TV
+### Android TV / Google TV (Xiaomi, Chromecast, Sony, TCL and others)
 
-The built-in browser shows a toolbar. For a full-screen frame that starts with the TV, install a kiosk browser from the Play Store (for example Fully Kiosk Browser), set its start URL to `https://YOUR-SITE/frame`, and enable full-screen, keep-screen-on and start-on-boot.
+A small app is included that opens the frame full-screen, keeps the screen awake and holds off the Android screen saver. A ready-built copy is served by the site itself at `https://YOUR-SITE/tv/artframe-tv.apk` (the file is `public/tv/artframe-tv.apk`).
+
+1. On the TV or stick, install **Downloader** (by AFTVnews) from the Play Store.
+2. Allow it to install apps: **Settings → Apps → Security & restrictions → Unknown sources → Downloader**. The exact path varies by device.
+3. Open Downloader, enter `YOUR-SITE/tv/artframe-tv.apk`, and choose **Install** when the download finishes.
+4. Open **ArtFrame** from the apps list and enter the code it shows under **Settings → Connect a TV** on your phone.
+
+The app is in `android/`. The site address is in `android/app/src/main/res/values/strings.xml`. To rebuild (needs a JDK, Gradle and the Android SDK):
+
+```bash
+cd android && gradle assembleDebug
+```
+
+The package is signed with a throwaway debug key, so a rebuilt copy only installs after uninstalling the previous one; the TV then needs to be connected again with a new code.
 
 ### On the TV remote
 
@@ -166,6 +179,7 @@ lib/              database, storage, auth, settings and schedule logic, museum s
 public/frame/     TV display page (plain JavaScript)
 webos/            LG app source
 tv-app/           prebuilt LG app package
+android/          Android TV app source (prebuilt copy in public/tv/)
 tests/            unit tests and the end-to-end script
 ```
 

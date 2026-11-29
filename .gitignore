@@ -7,3 +7,9 @@ node_modules
 !tv-app/*.ipk
 next-env.d.ts
 *.tsbuildinfo
+
+# Android build
+android/local.properties
+android/.gradle
+android/build
+android/app/build
