@@ -1,6 +1,7 @@
 import { guard } from '@/lib/auth';
 import { q } from '@/lib/db';
-import { bumpVersion, getSettings, toImage, updateSettings } from '@/lib/store';
+import { unassignPlaylist } from '@/lib/devices';
+import { bumpVersion, toImage } from '@/lib/store';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -67,7 +68,6 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   if (no) return no;
   const { id } = await params;
   await q('DELETE FROM playlists WHERE id = $1', [id]);
-  if ((await getSettings()).activePlaylistId === id) await updateSettings({ activePlaylistId: null });
-  else await bumpVersion();
+  await unassignPlaylist(id);
   return Response.json({ ok: true });
 }

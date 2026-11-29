@@ -83,7 +83,9 @@ async function run() {
 
   // --- TV frame page
   await ui.goto(BASE + '/settings');
-  const frameUrl = (await ui.textContent('[data-testid=frame-url]')).trim();
+  const tv1 = (await (await ui.request.get(BASE + '/api/devices')).json()).devices[0];
+  ok(tv1 && tv1.name === 'TV 1', 'a first TV exists by default');
+  const frameUrl = `${BASE}/frame?device=${tv1.token}`;
   await ui.screenshot({ path: path.join(shots, 'settings.png'), fullPage: true });
   const tvCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const tv = await tvCtx.newPage();
@@ -95,7 +97,7 @@ async function run() {
   ok(first && first.includes('/art/'), 'frame shows an image');
 
   await ui.goto(BASE + '/');
-  await ui.waitForFunction(() => document.querySelector('[data-testid=tv-status]')?.textContent.includes('TV connected'), null, { timeout: 15000 });
+  await ui.waitForFunction(() => document.querySelector('[data-testid=tv-status]')?.textContent.includes('Connected'), null, { timeout: 15000 });
   await ui.waitForSelector('[data-testid=current]');
   ok(true, 'control UI sees the TV and what it shows');
 
@@ -117,11 +119,14 @@ async function run() {
   await tv2.reload();
   await tv2.waitForSelector('.slide.show img', { timeout: 15000 });
   ok(true, 'paired TV stays connected after a reload');
-  await tv2Ctx.close();
   await ui.goto(BASE + '/');
+  await ui.waitForFunction(() => document.querySelectorAll('[data-testid=frame-card]').length === 2);
+  ok(true, 'the paired TV appears as its own frame');
+  const card1 = ui.locator('[data-testid=frame-card]').first();
+  const tv2Before = await visibleSrc(tv2);
 
   // --- Next command
-  await ui.click('text=Next');
+  await card1.locator('text=Next').click();
   await tv.waitForFunction((prev) => document.querySelector('.slide.show img')?.getAttribute('src') !== prev, first, { timeout: 12000 });
   const second = await visibleSrc(tv);
   ok(second !== first, 'Next changes the image on the TV');
@@ -131,9 +136,22 @@ async function run() {
   const pl = await (await ui.request.post(BASE + '/api/playlists', { data: { name: 'Blue period' } })).json();
   const blue = images.find((i) => i.title === 'Blue study');
   await ui.request.post(`${BASE}/api/playlists/${pl.id}`, { data: { imageId: blue.id } });
-  await ui.selectOption('#pl', pl.id);
+  await card1.locator('[data-testid=playlist]').selectOption(pl.id);
   await tv.waitForFunction((want) => document.querySelector('.slide.show img')?.getAttribute('src').split('?')[0] === want, blue.url, { timeout: 12000 });
-  ok(true, 'activating a playlist switches the TV to its images');
+  ok(true, 'assigning a playlist switches that TV to its images');
+
+  // --- The other TV is independent
+  const devs = (await (await ui.request.get(BASE + '/api/devices')).json()).devices;
+  const count = async (d) => (await (await ui.request.get(`${BASE}/api/frame/playlist?device=${d.token}`)).json()).items.length;
+  ok((await count(devs[0])) === 1 && (await count(devs[1])) === 3, 'each TV has its own playlist');
+  ok((await visibleSrc(tv2)) === tv2Before, 'Next on one TV does not move the other');
+  await ui.request.patch(`${BASE}/api/devices/${devs[1].id}`, { data: { name: 'Bedroom' } });
+  await ui.waitForFunction(() => [...document.querySelectorAll('input.tv-name')].some((i) => i.value === 'Bedroom'), null, { timeout: 10000 });
+  ok(true, 'a TV can be renamed');
+  await ui.request.delete(`${BASE}/api/devices/${devs[1].id}`);
+  await tv2.waitForSelector('#msg .code', { timeout: 15000 });
+  ok(true, 'a disconnected TV goes back to the pairing code');
+  await tv2Ctx.close();
 
   // --- Framing: caption and mat
   await ui.request.patch(`${BASE}/api/images/${blue.id}`, { data: { artist: 'Test Painter', date: '1901' } });

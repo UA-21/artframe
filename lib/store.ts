@@ -60,34 +60,26 @@ export async function updateSettings(patch: Record<string, unknown>): Promise<Se
   return next;
 }
 
-/** Playback state shared between the control UI and the TV. */
-export type State = { version: number; paused: boolean; cmdSeq: number; cmdType: 'next' | 'prev' | null };
-const DEFAULT_STATE: State = { version: 1, paused: false, cmdSeq: 0, cmdType: null };
+/** Bumped whenever images, playlists, settings or TV assignments change. */
+export type State = { version: number };
 
 export async function getState(): Promise<State> {
-  return { ...DEFAULT_STATE, ...(await getKv<Partial<State>>('state', {})) };
+  return { version: (await getKv<Partial<State>>('state', {})).version || 1 };
 }
 
-export async function patchState(fn: (s: State) => void): Promise<State> {
-  const s = await getState();
-  fn(s);
-  await setKv('state', s);
-  return s;
+/** Tell every TV that something changed and it should reload its playlist. */
+export async function bumpVersion(): Promise<void> {
+  const state = await getKv<Record<string, unknown>>('state', {});
+  await setKv('state', { ...state, version: (Number(state.version) || 1) + 1 });
 }
 
-/** Tell the TV that images, playlists or settings changed and it should reload its playlist. */
-export const bumpVersion = () => patchState((s) => void s.version++);
-
-/** What the TV last reported; kept apart from State so TV polls never overwrite commands. */
-export type Presence = { currentImageId: string | null; lastSeen: number };
-
-/** Images of the active playlist in order, or the whole library when no playlist is active. */
-export async function activeImages(settings: Settings): Promise<Image[]> {
-  if (settings.activePlaylistId) {
+/** Images of a playlist in order, or the whole library when playlistId is null. */
+export async function activeImages(playlistId: string | null): Promise<Image[]> {
+  if (playlistId) {
     const rows = await q(
       `SELECT i.* FROM playlist_items p JOIN images i ON i.id = p.image_id
        WHERE p.playlist_id = $1 ORDER BY p.position`,
-      [settings.activePlaylistId],
+      [playlistId],
     );
     return rows.map(toImage);
   }

@@ -77,3 +77,8 @@ label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px
 .list-item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-btn { padding: 6px 10px; }
 code.url { display: block; word-break: break-all; background: #0d0d0b; padding: 10px; border-radius: 8px; font-size: 13px; border: 1px solid var(--line); }
+input.tv-name {
+  font: 600 19px/1.2 Georgia, serif; background: transparent; border-color: transparent;
+  padding: 4px 6px; margin: -4px -6px 4px; width: calc(100% + 12px);
+}
+input.tv-name:hover, input.tv-name:focus { border-color: var(--line); background: #0d0d0b; }

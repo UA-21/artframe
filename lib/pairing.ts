@@ -1,8 +1,9 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { getKv, getSettings, setKv } from './store';
+import { addDevice } from './devices';
+import { getKv, setKv } from './store';
 
 /** A TV waiting to be connected: it shows `code`, the owner types it into Settings. */
-type Pairing = { id: string; code: string; expires: number; approved: boolean };
+type Pairing = { id: string; code: string; expires: number; approved: boolean; token?: string };
 
 const TTL_MS = 10 * 60 * 1000;
 const MAX_PENDING = 20;
@@ -30,18 +31,21 @@ export async function pairingStatus(id: string): Promise<{ state: 'pending' | 'e
   const list = await load();
   const p = list.find((x) => x.id === id);
   if (!p) return { state: 'expired' };
-  if (!p.approved) return { state: 'pending' };
+  if (!p.approved || !p.token) return { state: 'pending' };
   await setKv('pairings', list.filter((x) => x.id !== id));
-  return { state: 'approved', device: (await getSettings()).deviceToken };
+  return { state: 'approved', device: p.token };
 }
 
 /** Called by the signed-in owner with the code shown on the TV. */
-export async function approvePairing(code: string): Promise<boolean> {
+export async function approvePairing(code: string): Promise<string | null> {
   const list = await load();
   const wanted = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const p = list.find((x) => x.code === wanted);
-  if (!p) return false;
+  if (!p) return null;
+  // Every TV connected by code becomes its own frame with its own playlist.
+  const device = await addDevice();
   p.approved = true;
+  p.token = device.token;
   await setKv('pairings', list);
-  return true;
+  return device.name;
 }

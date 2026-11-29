@@ -15,7 +15,6 @@ type S = {
   onTime: string;
   offTime: string;
   timezone: string;
-  deviceToken: string;
 };
 
 const INTERVALS: [number, string][] = [
@@ -64,7 +63,6 @@ export default function Settings() {
 
   if (!s) return <p className={error ? 'error' : 'muted'}>{error || 'Loading…'}</p>;
   const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const frameUrl = `${origin}/frame?device=${s.deviceToken}`;
   const mb = (n: number) => (n / 1024 / 1024).toFixed(0);
 
   return (
@@ -165,8 +163,8 @@ export default function Settings() {
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              await api('/api/pair', { json: { code: pairCode } });
-              setPairMsg('Connected. The TV starts within a few seconds.');
+              const res = await api('/api/pair', { json: { code: pairCode } });
+              setPairMsg(`Connected as "${res.name}". It starts within a few seconds; name it and pick its playlist on the Now page.`);
               setPairCode('');
             } catch (err) {
               setPairMsg((err as Error).message);
@@ -189,15 +187,6 @@ export default function Settings() {
           </button>
         </form>
         {pairMsg && <p className="muted" data-testid="pair-msg">{pairMsg}</p>}
-      </div>
-
-      <h2>TV link</h2>
-      <div className="card">
-        <p className="muted">Alternative to a code: open this address on the TV. Keep it private: anyone with it can view your images.</p>
-        <code className="url" data-testid="frame-url">
-          {frameUrl}
-        </code>
-        <p className="muted">Add &amp;debug=1 to show diagnostics on the TV.</p>
       </div>
 
       <h2>Storage</h2>

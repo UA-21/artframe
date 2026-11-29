@@ -6,14 +6,17 @@ type Detail = { id: string; name: string; items: Img[] };
 
 export default function Playlists() {
   const [lists, setLists] = useState<Playlist[] | null>(null);
-  const [active, setActive] = useState<string | null>(null);
+  const [usedBy, setUsedBy] = useState<Record<string, string[]>>({});
   const [open, setOpen] = useState<Detail | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLists(await api<Playlist[]>('/api/playlists'));
-    setActive((await api('/api/settings')).settings.activePlaylistId);
+    // Which TVs play which playlist ('' = whole library). Chosen per TV on the Now page.
+    const map: Record<string, string[]> = {};
+    for (const d of (await api('/api/devices')).devices) (map[d.playlistId || ''] ||= []).push(d.name);
+    setUsedBy(map);
   }, []);
   useEffect(() => {
     load().catch((e) => setError(e.message));
@@ -28,11 +31,6 @@ export default function Playlists() {
     setName('');
     await load();
     openList(p.id);
-  }
-
-  async function play(id: string | null) {
-    await api('/api/settings', { method: 'PATCH', json: { activePlaylistId: id } });
-    setActive(id);
   }
 
   async function reorder(items: Img[]) {
@@ -79,18 +77,19 @@ export default function Playlists() {
       <div className="card">
         <div className="list-item">
           <span className="grow">All images</span>
-          {active === null ? <span className="muted">Playing</span> : <button onClick={() => play(null)}>Play</button>}
+          {usedBy['']?.length ? <span className="muted">On {usedBy[''].join(', ')}</span> : null}
         </div>
         {lists?.map((p) => (
           <div className="list-item" key={p.id}>
             <span className="grow">
               {p.name} <span className="muted">· {p.count}</span>
             </span>
+            {usedBy[p.id]?.length ? <span className="muted">On {usedBy[p.id].join(', ')}</span> : null}
             <button onClick={() => openList(p.id)}>Edit</button>
-            {active === p.id ? <span className="muted">Playing</span> : <button onClick={() => play(p.id)}>Play</button>}
           </div>
         ))}
       </div>
+      <p className="muted">Choose which playlist each TV shows on the Now page.</p>
 
       {open && (
         <div className="card" data-testid="playlist-detail">

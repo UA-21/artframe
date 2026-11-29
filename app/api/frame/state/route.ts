@@ -1,21 +1,26 @@
+import { presenceKey } from '@/lib/devices';
 import { frameAuth } from '@/lib/frame-auth';
 import { isDisplayOn } from '@/lib/settings';
-import { getState, setKv } from '@/lib/store';
+import { getSettings, getState, setKv } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
-/** Polled by the TV every few seconds. Small on purpose. */
+/** Polled by each TV every few seconds. Small on purpose. */
 export async function GET(req: Request) {
-  const settings = await frameAuth(req);
-  if (settings instanceof Response) return settings;
+  const device = await frameAuth(req);
+  if (device instanceof Response) return device;
   const current = new URL(req.url).searchParams.get('current') || null;
-  const [state] = await Promise.all([getState(), setKv('presence', { currentImageId: current, lastSeen: Date.now() })]);
+  const [state, settings] = await Promise.all([
+    getState(),
+    getSettings(),
+    setKv(presenceKey(device.id), { currentImageId: current, lastSeen: Date.now() }),
+  ]);
   return Response.json(
     {
       version: state.version,
-      paused: state.paused,
-      cmdSeq: state.cmdSeq,
-      cmdType: state.cmdType,
+      paused: device.paused,
+      cmdSeq: device.cmdSeq,
+      cmdType: device.cmdType,
       off: !isDisplayOn(new Date(), settings),
     },
     { headers: { 'Cache-Control': 'no-store' } },

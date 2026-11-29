@@ -8,9 +8,10 @@ The TV shows a slow, full-screen slideshow of your own photos and public-domain 
 
 - **Your own images:** upload from a phone or laptop. Photos are downscaled in the browser (max 3840 px) before upload and stored privately.
 - **Museum art:** search the Art Institute of Chicago and The Metropolitan Museum of Art (public-domain works only) and add them to your library.
-- **Playlists:** group images, reorder them, and choose which playlist is playing.
+- **Playlists:** group images and reorder them.
+- **Several TVs:** each connected TV is its own frame with a name, its own playlist and its own controls.
 - **Framing:** fit or fill per image, optional mat with a colour of your choice, title and artist caption.
-- **Remote control:** previous / pause / next from the phone. Commands reach the TV within about 10 seconds.
+- **Remote control:** previous / pause / next per TV from the phone. Commands reach the TV within about 10 seconds.
 - **Schedule:** show art only during set hours; outside them the screen goes black.
 - **Screen care:** slow drift on every image, captions that change position, adjustable brightness.
 - **Easy TV setup:** the TV shows a 6-character code that you enter on your phone. Nothing to type on the TV.
@@ -54,7 +55,7 @@ Museum images are linked from the museums' servers, not copied. Uploaded images 
 1. On the TV, open the web browser and go to `https://YOUR-SITE/frame`.
 2. The TV shows a 6-character code. On your phone, sign in and enter it under **Settings → Connect a TV**.
 
-The TV remembers the connection. Settings also shows a full **TV link** you can open instead of using a code.
+The TV remembers the connection and appears on the **Now** page as its own frame, where you can rename it, choose its playlist, and disconnect it. Each frame also has a **TV link** there that can be opened instead of using a code; TVs opened with the same link act as one frame.
 
 This has been tried on an LG webOS TV and a Xiaomi Android TV. Samsung and other brands should work the same way but are untested.
 
@@ -173,4 +174,4 @@ tests/            unit tests and the end-to-end script
 - The TV needs an internet connection; images are stored in the cloud.
 - The app cannot turn the TV on or off. The schedule only blacks the screen.
 - One sign-in password, one library: there are no separate user accounts.
-- The "Now showing" page tracks a single TV, even if several are connected.
+- Framing, interval, brightness and schedule are shared by all TVs; only the playlist and play/pause are per TV.
